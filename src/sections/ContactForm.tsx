@@ -17,6 +17,19 @@ interface ContactFormProps {
   onToggleTcle: (val: boolean) => void;
 }
 
+const sanitizeText = (value: string, maxLength: number): string =>
+  value
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+
+const sanitizeMultiline = (value: string, maxLength: number): string =>
+  value
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, maxLength);
+
 export const ContactForm: React.FC<ContactFormProps> = ({
   onOpenModal,
   tcleAccepted,
@@ -60,9 +73,24 @@ export const ContactForm: React.FC<ContactFormProps> = ({
     }
   };
 
+  const isOnlineModality = modality === 'On-line (Telefonoaudiologia)';
+  const todayIso = new Date().toISOString().split('T')[0];
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!lgpdConsent) return;
+    if (isOnlineModality && !tcleAccepted) return;
+
+    const cleanPatientName = sanitizeText(patientName, 120);
+    const cleanAge = sanitizeText(age, 40);
+    const cleanGuardian = sanitizeText(legalGuardian, 120);
+    const cleanPhone = sanitizeText(contactPhone, 30);
+    const cleanEmail = sanitizeText(contactEmail, 160);
+    const cleanDemand = sanitizeMultiline(demandSummary, 500);
+    const cleanReferralDetails = sanitizeText(referralDetails, 160);
+    const cleanDiagnosisDetails = sanitizeText(diagnosisDetails, 160);
+
+    if (!cleanPatientName || !cleanAge || !cleanPhone || !cleanDemand) return;
 
     const formattedBirth = birthDate
       ? birthDate.split('-').reverse().join('/')
@@ -72,23 +100,25 @@ export const ContactForm: React.FC<ContactFormProps> = ({
       `Olá, *${PROFESSIONAL_INFO.name}*! Gostaria de solicitar agendamento / informações sobre atendimento fonoaudiológico.`,
       ``,
       `*1. IDENTIFICAÇÃO BÁSICA DO PACIENTE*`,
-      `• *Nome do(a) paciente:* ${patientName}`,
+      `• *Nome do(a) paciente:* ${cleanPatientName}`,
       `• *Data de nascimento:* ${formattedBirth} (${
-        age || 'Idade não informada'
+        cleanAge || 'Idade não informada'
       })`,
-      `• *Responsável legal:* ${legalGuardian || 'O próprio paciente'}`,
-      `• *Telefone/WhatsApp:* ${contactPhone}`,
-      contactEmail ? `• *E-mail:* ${contactEmail}` : null,
+      `• *Responsável legal:* ${cleanGuardian || 'O próprio paciente'}`,
+      `• *Telefone/WhatsApp:* ${cleanPhone}`,
+      cleanEmail ? `• *E-mail:* ${cleanEmail}` : null,
       ``,
       `*2. MODALIDADE E DEMANDA*`,
       `• *Modalidade de atendimento:* ${modality}`,
-      `• *Breve descrição da demanda:* ${demandSummary}`,
+      `• *Breve descrição da demanda:* ${cleanDemand}`,
       `• *Possui indicação/encaminhamento de outro profissional?* ${hasReferral}${
-        hasReferral === 'Sim' && referralDetails ? ` (${referralDetails})` : ''
+        hasReferral === 'Sim' && cleanReferralDetails
+          ? ` (${cleanReferralDetails})`
+          : ''
       }`,
       `• *Possui diagnóstico estabelecido?* ${hasDiagnosis}${
-        hasDiagnosis === 'Sim' && diagnosisDetails
-          ? ` (${diagnosisDetails})`
+        hasDiagnosis === 'Sim' && cleanDiagnosisDetails
+          ? ` (${cleanDiagnosisDetails})`
           : ''
       }`,
       ``,
@@ -97,7 +127,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
       ``,
       `*4. CONSENTIMENTO E TERMOS*`,
       `• *Consentimento LGPD:* Aceito em fornecer os dados para contato e agendamento conforme a Política de Privacidade.`,
-      modality === 'On-line (Telefonoaudiologia)' || tcleAccepted
+      tcleAccepted
         ? `• *Termo Telefonoaudiologia (CFFa nº 580/2020):* Aceito.`
         : null,
     ].filter(Boolean);
@@ -315,6 +345,8 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                       id="patientName"
                       type="text"
                       required
+                      maxLength={120}
+                      autoComplete="name"
                       value={patientName}
                       onChange={(e) => setPatientName(e.target.value)}
                       placeholder="Ex.: Maria Clara Rodrigues"
@@ -333,6 +365,8 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                       id="birthDate"
                       type="date"
                       required
+                      max={todayIso}
+                      autoComplete="bday"
                       value={birthDate}
                       onChange={(e) => handleBirthDateChange(e.target.value)}
                       className={inputClass}
@@ -350,6 +384,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                       id="age"
                       type="text"
                       required
+                      maxLength={40}
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
                       placeholder="Ex.: 8 anos"
@@ -367,6 +402,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                     <input
                       id="legalGuardian"
                       type="text"
+                      maxLength={120}
                       value={legalGuardian}
                       onChange={(e) => setLegalGuardian(e.target.value)}
                       placeholder="Nome do responsável (ou próprio paciente)"
@@ -385,6 +421,8 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                       id="contactPhone"
                       type="tel"
                       required
+                      maxLength={30}
+                      autoComplete="tel"
                       value={contactPhone}
                       onChange={(e) => setContactPhone(e.target.value)}
                       placeholder="(61) 99999-9999"
@@ -402,6 +440,8 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                     <input
                       id="contactEmail"
                       type="email"
+                      maxLength={160}
+                      autoComplete="email"
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       placeholder="seuemail@exemplo.com"
@@ -463,6 +503,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                       id="demandSummary"
                       rows={3}
                       required
+                      maxLength={500}
                       value={demandSummary}
                       onChange={(e) => setDemandSummary(e.target.value)}
                       placeholder="Descreva brevemente o motivo do contato (ex.: avaliação de leitura/escrita, fala, processamento auditivo, mentoria...)"
@@ -502,6 +543,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                     {hasReferral === 'Sim' && (
                       <input
                         type="text"
+                        maxLength={160}
                         value={referralDetails}
                         onChange={(e) => setReferralDetails(e.target.value)}
                         placeholder="Qual especialidade/escola encaminhou?"
@@ -539,6 +581,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                     {hasDiagnosis === 'Sim' && (
                       <input
                         type="text"
+                        maxLength={160}
                         value={diagnosisDetails}
                         onChange={(e) => setDiagnosisDetails(e.target.value)}
                         placeholder="Informe brevemente (ex.: TEA, Dislexia, TPAC...)"
@@ -628,6 +671,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
                   <label className="flex items-start gap-3 p-3.5 border border-brand-navy/15 bg-brand-cream/30 cursor-pointer">
                     <input
                       type="checkbox"
+                      required={isOnlineModality}
                       checked={tcleAccepted}
                       onChange={(e) => onToggleTcle(e.target.checked)}
                       className="mt-1 w-4 h-4 accent-brand-wine shrink-0"

@@ -134,7 +134,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenModal }) => {
                 rel="noopener noreferrer"
                 className="text-brand-rose underline underline-offset-4 hover:text-white"
               >
-                http://lattes.cnpq.br/6864509082428945
+                https://lattes.cnpq.br/6864509082428945
               </a>
             </p>
           </div>

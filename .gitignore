@@ -2,5 +2,20 @@ node_modules
 dist
 dist-ssr
 *.local
+
+# Variaveis de ambiente e segredos
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backups, bancos locais e logs
+*.bak
+*.sql
+*.log
+npm-debug.log*
+
+# Arquivos temporarios de sistema e editor
 .DS_Store
+Thumbs.db
