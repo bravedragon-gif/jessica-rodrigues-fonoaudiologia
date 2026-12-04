@@ -1,0 +1,90 @@
+name: Security Audit & Build Verification
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-and-build:
+    name: Dependency Audit & Publish Hygiene
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies cleanly
+        run: npm ci --ignore-scripts
+
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=moderate
+
+      - name: Type-check and build production bundle
+        run: npm run build
+
+      - name: Verify production artifact hygiene
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f dist/404.html
+          test -f dist/404.css
+          test -f dist/robots.txt
+
+          FORBIDDEN=$(find dist -type f \( \
+            -name "*.map" -o \
+            -name ".env*" -o \
+            -name "*.sql" -o \
+            -name "*.bak" -o \
+            -name "*.pem" -o \
+            -name "*.key" -o \
+            -name "design_system.html" \
+          \))
+
+          if [ -n "$FORBIDDEN" ]; then
+            echo "Forbidden files detected in dist/:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+
+          if [ -d dist/.git ]; then
+            echo "Forbidden .git directory detected in dist/"
+            exit 1
+          fi
+
+          echo "Production artifact hygiene check passed."
+
+  codeql:
+    name: CodeQL Static Analysis
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3

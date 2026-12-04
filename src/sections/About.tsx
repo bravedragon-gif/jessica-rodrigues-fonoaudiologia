@@ -172,7 +172,7 @@ export const About: React.FC = () => {
               rel="noopener noreferrer"
               className="text-xs font-extrabold uppercase tracking-[0.12em] text-brand-wine border-b border-brand-wine pb-0.5 hover:text-brand-navy hover:border-brand-navy transition-colors"
             >
-              http://lattes.cnpq.br/6864509082428945 ↗
+              https://lattes.cnpq.br/6864509082428945 ↗
             </a>
           </div>
 

@@ -6,7 +6,7 @@ export const PROFESSIONAL_INFO = {
   degree: 'Mestra em Ciências da Reabilitação - Universidade de Brasília (UnB)',
   postgrad: 'Pós-graduanda em Linguagem',
   slogan: 'Comunicar bem é viver bem',
-  lattesUrl: 'http://lattes.cnpq.br/6864509082428945',
+  lattesUrl: 'https://lattes.cnpq.br/6864509082428945',
   whatsappNumber: '5561998819704',
   whatsappDisplay: '61 9 9881-9704',
   instagramHandle: '@fonojessica.arh',
